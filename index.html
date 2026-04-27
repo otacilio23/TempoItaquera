@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Previsão Horária Itaquera</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: white; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 450px; background: #161b22; border-radius: 15px; padding: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); border: 1px solid #30363d; }
+        h1 { font-size: 1.4rem; color: #58a6ff; text-align: center; margin-bottom: 5px; }
+        .sub { text-align: center; font-size: 0.9rem; color: #8b949e; margin-bottom: 20px; }
+        .hourly-list { display: flex; flex-direction: column; gap: 10px; max-height: 400px; overflow-y: auto; padding-right: 5px; }
+        .hour-row { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #21262d; border-radius: 8px; border-left: 4px solid #58a6ff; }
+        .hour-time { font-weight: bold; width: 60px; }
+        .hour-precip { color: #79c0ff; font-weight: bold; }
+        .hour-temp { font-size: 0.9rem; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 10px; }
+        button { width: 100%; margin-top: 20px; padding: 12px; border-radius: 8px; border: none; background: #238636; color: white; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Itaquera - Chuva por Hora</h1>
+    <div class="sub" id="data-topo">Carregando dados...</div>
+
+    <div class="hourly-list" id="lista-horaria">
+        </div>
+
+    <button onclick="buscarPrevisaoHoraria()">Atualizar Horários</button>
+</div>
+
+<script>
+    async function buscarPrevisaoHoraria() {
+        const lat = -23.5333;
+        const lon = -46.4667;
+        // API buscando probabilidade de precipitação horária
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation_probability&timezone=America%2FSao_Paulo&forecast_days=1`;
+
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            const lista = document.getElementById('lista-horaria');
+            lista.innerHTML = '';
+
+            const agora = new Date();
+            document.getElementById('data-topo').innerText = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+            // Mapeia as 24 horas do dia
+            data.hourly.time.forEach((time, index) => {
+                const dataHora = new Date(time);
+                const horaFormatada = dataHora.getHours().toString().padStart(2, '0') + ":00";
+                const probabilidade = data.hourly.precipitation_probability[index];
+                const temp = Math.round(data.hourly.temperature_2m[index]);
+
+                // Cria a linha visual
+                const row = document.createElement('div');
+                row.className = 'hour-row';
+                
+                // Muda a cor da borda se a chance de chuva for alta
+                if(probabilidade > 50) row.style.borderLeftColor = '#ff7b72';
+
+                row.innerHTML = `
+                    <span class="hour-time">${horaFormatada}</span>
+                    <span class="hour-temp">${temp}°C</span>
+                    <span class="hour-precip">💧 ${probabilidade}%</span>
+                `;
+                lista.appendChild(row);
+            });
+
+        } catch (error) {
+            document.getElementById('data-topo').innerText = "Erro ao carregar dados.";
+        }
+    }
+
+    // Inicia o app
+    buscarPrevisaoHoraria();
+</script>
+
+</body>
+</html>
